@@ -3,8 +3,6 @@ import { LEMA, NEGOCIO } from "../config.js";
 import { useCuenta } from "../cuenta.jsx";
 import { usePresentacion } from "../presentacion.jsx";
 import { ir } from "../ruta.js";
-import Cajon from "./Cajon.jsx";
-import Guia from "./Guia.jsx";
 import { Interruptor } from "./ui.jsx";
 
 function IconoBolsa() {
@@ -55,7 +53,6 @@ function MenuCuenta({ sesion, admin, onSalir }) {
 export default function Encabezado({ variante = "tienda", ruta, secciones = [], busqueda, onBusqueda, unidades, onAbrirCarrito, onSalir }) {
   const { sesion, pedirAcceso } = useCuenta();
   const { activo: presentacion, alternar } = usePresentacion();
-  const [guia, setGuia] = useState(false);
   const admin = variante === "admin";
   const enPresentacion = ruta.startsWith("/presentacion");
   const herramienta = (activa) => `rounded-md px-3 py-2 text-sm font-medium ${activa ? "bg-acento-suave text-acento" : "hover:bg-fondo"}`;
@@ -85,10 +82,7 @@ export default function Encabezado({ variante = "tienda", ruta, secciones = [], 
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {presentacion && (
-            <>
-              <a href="#/presentacion" aria-current={enPresentacion ? "page" : undefined} className={herramienta(enPresentacion)}>Arquitectura</a>
-              <button onClick={() => setGuia(true)} className={herramienta(false)}>Guía</button>
-            </>
+            <a href="#/presentacion" aria-current={enPresentacion ? "page" : undefined} className={herramienta(enPresentacion)}>Arquitectura</a>
           )}
           <Interruptor activo={presentacion} onCambiar={alternar} aria-label="Modo presentación" etiqueta={<span className="hidden lg:inline">Presentación</span>} />
           {sesion
@@ -122,12 +116,6 @@ export default function Encabezado({ variante = "tienda", ruta, secciones = [], 
             );
           })}
         </nav>
-      )}
-
-      {guia && presentacion && (
-        <Cajon titulo="Guía de la demo" ancho="max-w-lg" onCerrar={() => setGuia(false)}>
-          <Guia />
-        </Cajon>
       )}
     </header>
   );

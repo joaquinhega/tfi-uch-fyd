@@ -7,7 +7,7 @@ const ESTADOS_CUENTA = { ACTIVO: "Activa", INACTIVO: "Sin activar" };
 const ROLES = { ADMIN: "Administrador", CLIENTE: "Cliente" };
 
 export default function Cuentas({ sesion }) {
-  const [filtro, setFiltro] = useState("INACTIVO");
+  const [filtro, setFiltro] = useState("");
   const [usuarios, setUsuarios] = useState([]);
   const [mensaje, setMensaje] = useState(null);
   const confirmar = useConfirmar();
@@ -50,9 +50,9 @@ export default function Cuentas({ sesion }) {
       titulo="Cuentas"
       acciones={
         <select aria-label="Filtrar cuentas" value={filtro} onChange={(e) => setFiltro(e.target.value)} className="rounded-md border border-linea bg-superficie px-3 py-2 text-sm">
-          <option value="INACTIVO">Sin activar</option>
-          <option value="ACTIVO">Activas</option>
           <option value="">Todas</option>
+          <option value="ACTIVO">Activas</option>
+          <option value="INACTIVO">Sin activar</option>
         </select>
       }
     >

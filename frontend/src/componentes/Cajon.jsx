@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useFocoAtrapado } from "./foco.js";
 
-// Panel lateral (carrito, detalle de producto, guía)
+// Panel lateral (carrito, detalle de producto, artículos)
 export default function Cajon({ titulo, onCerrar, ancho = "max-w-md", pie, children }) {
   const panel = useRef(null);
   useFocoAtrapado(panel, onCerrar);

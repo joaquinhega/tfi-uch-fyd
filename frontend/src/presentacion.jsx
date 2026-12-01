@@ -11,7 +11,7 @@ function leer() {
   }
 }
 
-// Modo presentación: muestra vistas, pruebas, guía y datos técnicos. Apagado, queda solo la tienda
+// Modo presentación: muestra el estado en vivo, las pruebas y datos técnicos. Apagado, queda solo Nodo
 export function PresentacionProvider({ children }) {
   const [activo, setActivo] = useState(leer);
 

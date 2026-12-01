@@ -59,6 +59,7 @@ function Resultado({ resultado }) {
 export default function Carrito({ sesion, onCerrar, onPedirAcceso, onVerPedidos }) {
   const { porId, tinte, recargar } = useCatalogo();
   const { lineas, fijar, vaciar } = useCarrito();
+  const { activo: presentacion } = usePresentacion();
   const confirmarAccion = useConfirmar();
   const [nombre, setNombre] = useState(sesion?.nombre ?? "");
   const [enviando, setEnviando] = useState(false);
@@ -73,7 +74,8 @@ export default function Carrito({ sesion, onCerrar, onPedirAcceso, onVerPedidos 
     .map(([id, cantidad]) => ({ articulo: porId[id], cantidad }))
     .filter((i) => i.articulo);
   const total = items.reduce((suma, i) => suma + Number(i.articulo.precio) * i.cantidad, 0);
-  const excedido = items.some((i) => i.cantidad > i.articulo.stock);
+  // En modo presentación se puede pedir más que el stock para mostrar el rechazo de Stock
+  const excedido = !presentacion && items.some((i) => i.cantidad > i.articulo.stock);
 
   async function confirmar() {
     const unidades = items.reduce((suma, i) => suma + i.cantidad, 0);
@@ -155,10 +157,12 @@ export default function Carrito({ sesion, onCerrar, onPedirAcceso, onVerPedidos 
                     <p className="precio text-sm font-semibold">{formatoMoneda(Number(articulo.precio) * cantidad)}</p>
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <Cantidad valor={cantidad} max={articulo.stock} etiqueta={articulo.nombre} onCambiar={(n) => fijar(articulo.id, n)} />
+                    <Cantidad valor={cantidad} max={presentacion ? Infinity : articulo.stock} etiqueta={articulo.nombre} onCambiar={(n) => fijar(articulo.id, n)} />
                     <Boton variante="texto" className="text-xs text-tenue" onClick={() => fijar(articulo.id, 0)}>Quitar</Boton>
                   </div>
-                  {cantidad > articulo.stock && <p className="text-xs text-error">Solo quedan {articulo.stock}. Ajustá la cantidad.</p>}
+                  {cantidad > articulo.stock && (presentacion
+                    ? <p className="text-xs text-espera">Supera el stock ({articulo.stock}): el pedido va a ser rechazado.</p>
+                    : <p className="text-xs text-error">Solo quedan {articulo.stock}. Ajustá la cantidad.</p>)}
                 </div>
               </li>
             ))}

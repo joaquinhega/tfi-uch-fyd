@@ -27,3 +27,7 @@ class VerificacionOut(BaseModel):
     bloques_verificados: int
     primer_bloque_invalido: int | None
     motivo: str | None
+    # Qué hash no coincidió: "hash" (contenido) o "hash_anterior" (enlace)
+    campo: str | None = None
+    hash_esperado: str | None = None
+    hash_encontrado: str | None = None

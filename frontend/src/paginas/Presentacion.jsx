@@ -1,11 +1,9 @@
 import EnVivo from "./presentacion/EnVivo.jsx";
 import Pruebas from "./presentacion/Pruebas.jsx";
-import Vistas from "./presentacion/Vistas.jsx";
 
 const SECCIONES = [
-  { id: "vistas", nombre: "Vistas", descripcion: "Lógica, comportamiento y física del TP3", Pagina: Vistas },
-  { id: "en-vivo", nombre: "En vivo", descripcion: "Estado real de cada servicio y circuito", Pagina: EnVivo },
-  { id: "pruebas", nombre: "Pruebas", descripcion: "Lo que no se ve usando la tienda", Pagina: Pruebas },
+  { id: "en-vivo", nombre: "En vivo", Pagina: EnVivo },
+  { id: "pruebas", nombre: "Pruebas", Pagina: Pruebas },
 ];
 
 // Apartado de la exposición: solo existe con el modo presentación encendido
@@ -15,27 +13,27 @@ export default function Presentacion({ seccion }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-sm font-medium text-acento">Modo presentación</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Arquitectura del sistema</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-acento">Modo presentación</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Arquitectura del sistema</h1>
+        </div>
+        <nav aria-label="Secciones de la presentación" className="flex gap-1 rounded-lg border border-linea bg-superficie p-1">
+          {SECCIONES.map((s) => {
+            const activa = s.id === actual.id;
+            return (
+              <a
+                key={s.id}
+                href={`#/presentacion/${s.id}`}
+                aria-current={activa ? "page" : undefined}
+                className={`rounded-md px-4 py-2 text-sm font-medium ${activa ? "bg-acento-suave text-acento" : "text-tenue hover:text-tinta"}`}
+              >
+                {s.nombre}
+              </a>
+            );
+          })}
+        </nav>
       </div>
-
-      <nav aria-label="Secciones de la presentación" className="grid gap-2 sm:grid-cols-3">
-        {SECCIONES.map((s, i) => {
-          const activa = s.id === actual.id;
-          return (
-            <a
-              key={s.id}
-              href={`#/presentacion/${s.id}`}
-              aria-current={activa ? "page" : undefined}
-              className={`rounded-lg border px-4 py-3 transition-colors ${activa ? "border-acento bg-acento-suave" : "border-linea bg-superficie hover:border-tenue"}`}
-            >
-              <span className={`block font-semibold ${activa ? "text-acento" : ""}`}>{i + 1}. {s.nombre}</span>
-              <span className="block text-sm text-tenue">{s.descripcion}</span>
-            </a>
-          );
-        })}
-      </nav>
 
       <Pagina />
     </div>

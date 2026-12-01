@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { llamar } from "../api.js";
 import { useCatalogo } from "../catalogo.jsx";
 import { useConfirmar } from "../confirmacion.jsx";
+import { NEGOCIO } from "../config.js";
 import { formatoMoneda } from "../formato.js";
 import { Boton, Campo, Mensaje, Panel, Seccion } from "../componentes/ui.jsx";
 import Cajon from "../componentes/Cajon.jsx";
@@ -23,7 +24,7 @@ function FormularioArticulo({ sesion, articulo, categorias, onGuardado, onCerrar
     e.preventDefault();
     const ok = await confirmar({
       titulo: editando ? "¿Guardar los cambios?" : "¿Crear el artículo?",
-      mensaje: `${datos.nombre}: ${formatoMoneda(datos.precio)}, stock ${datos.stock}. Se publica en la tienda al instante.`,
+      mensaje: `${datos.nombre}: ${formatoMoneda(datos.precio)}, stock ${datos.stock}. Se publica en ${NEGOCIO} al instante.`,
       accion: editando ? "Guardar" : "Crear",
     });
     if (!ok) return;
@@ -97,8 +98,8 @@ export default function Articulos({ sesion }) {
     const ok = await confirmar({
       titulo: activo ? "¿Reactivar el artículo?" : "¿Dar de baja el artículo?",
       mensaje: activo
-        ? `${articulo.nombre} vuelve a mostrarse en la tienda.`
-        : `${articulo.nombre} deja de mostrarse en la tienda. Los pedidos anteriores no cambian.`,
+        ? `${articulo.nombre} vuelve a mostrarse en ${NEGOCIO}.`
+        : `${articulo.nombre} deja de mostrarse en ${NEGOCIO}. Los pedidos anteriores no cambian.`,
       accion: activo ? "Reactivar" : "Dar de baja",
       peligro: !activo,
     });

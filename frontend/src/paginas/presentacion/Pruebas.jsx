@@ -194,7 +194,6 @@ function Ataques() {
 // --- En el servidor ---
 
 const EN_SERVIDOR = [
-  { prueba: "Circuit Breaker", patron: "Gateway y Pedidos → Stock", comando: "docker compose stop stock-service", ver: "#/presentacion/en-vivo" },
   { prueba: "Pedido en espera", patron: "Modo degradado: plazo blando de 2 s", comando: "pwsh scripts/demo/07-en-espera.ps1" },
   { prueba: "Compensación", patron: "liberarStock ante una falla", comando: "pwsh scripts/demo/05-compensacion.ps1" },
   { prueba: "Bloque adulterado", patron: "Blockchain: la cadena detecta el cambio", comando: "pwsh scripts/demo/08-blockchain.ps1" },
@@ -203,7 +202,7 @@ const EN_SERVIDOR = [
 export default function Pruebas() {
   return (
     <div className="space-y-6">
-      <p className="text-sm text-tenue">Solo lo que no se puede mostrar usando la tienda desde una PC. El resto se ve en el flujo normal del cliente y del administrador (ver la Guía).</p>
+      <p className="text-sm text-tenue">Lo que no se puede mostrar usando Nodo desde una PC. El resto se ve en el flujo normal del cliente y del administrador.</p>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Concurrencia />
@@ -226,10 +225,7 @@ export default function Pruebas() {
           <tbody>
             {EN_SERVIDOR.map((p) => (
               <tr key={p.prueba}>
-                <td className="font-medium">
-                  {p.prueba}
-                  {p.ver && <a href={p.ver} className="ml-2 text-xs font-semibold text-acento hover:underline">Ver en vivo</a>}
-                </td>
+                <td className="font-medium">{p.prueba}</td>
                 <td className="text-tenue">{p.patron}</td>
                 <td><Comando texto={p.comando} /></td>
               </tr>

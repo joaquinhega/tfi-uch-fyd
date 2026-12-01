@@ -12,6 +12,11 @@ const EVENTOS = {
   PEDIDO_RECHAZADO: "Pedido rechazado",
 };
 
+const SELLOS = {
+  alterado: { texto: "Alterado", estilo: "bg-error-suave text-error" },
+  roto: { texto: "Cadena rota", estilo: "bg-espera-suave text-espera" },
+};
+
 function resumen(bloque) {
   const d = bloque.datos ?? {};
   if (bloque.tipo === "PEDIDO_ACEPTADO") return `${d.usuario ?? ""}, ${formatoMoneda(d.total)}`;
@@ -19,8 +24,28 @@ function resumen(bloque) {
   return d.email ?? Object.values(d).filter((v) => typeof v === "string").slice(0, 2).join(", ");
 }
 
-function Hash({ valor, resaltar }) {
-  return <span className={`font-mono text-xs ${resaltar ? "text-error" : "text-tenue"}`} title={valor}>{valor?.slice(0, 12)}</span>;
+function Sello({ tipo }) {
+  const { texto, estilo } = SELLOS[tipo];
+  return (
+    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${estilo}`}>
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      {texto}
+    </span>
+  );
+}
+
+function Hash({ valor }) {
+  return <span className="font-mono text-xs text-tenue" title={valor}>{valor?.slice(0, 12)}</span>;
+}
+
+// Hash guardado en la base contra el que debería tener según la verificación
+function Comparacion({ encontrado, esperado, etiqueta }) {
+  return (
+    <div className="space-y-0.5 font-mono text-xs">
+      <div className="text-error" title={encontrado}>✗ {encontrado?.slice(0, 12)} <span className="font-sans text-tenue">guardado</span></div>
+      <div className="text-ok" title={esperado}>✓ {esperado?.slice(0, 12)} <span className="font-sans text-tenue">{etiqueta}</span></div>
+    </div>
+  );
 }
 
 export default function Auditoria({ sesion }) {
@@ -56,7 +81,7 @@ export default function Auditoria({ sesion }) {
   // Al abrir la sección se verifica la cadena completa
   useEffect(() => { verificar(); }, [cargar]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const invalido = verificacion?.primer_bloque_invalido;
+  const invalido = verificacion?.primer_bloque_invalido ?? null;
 
   return (
     <Seccion
@@ -75,25 +100,6 @@ export default function Auditoria({ sesion }) {
           : <Mensaje tipo="error">Cadena alterada en el bloque #{invalido}. {verificacion.motivo}</Mensaje>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel className="space-y-2 p-5 text-sm">
-          <h3 className="font-semibold">Qué registra</h3>
-          <p>Cada evento importante del negocio queda como un bloque: cuentas registradas, activadas y desactivadas, y pedidos aceptados y rechazados. Lo envían Autenticación y Pedidos.</p>
-        </Panel>
-        <Panel className="space-y-2 p-5 text-sm">
-          <h3 className="font-semibold">Cómo se protege</h3>
-          <p>Cada bloque guarda el hash SHA-256 de su contenido y el hash del bloque anterior. Si alguien modifica un bloque en la base, su hash deja de coincidir y la cadena se rompe desde ahí.</p>
-        </Panel>
-        <Panel className="space-y-2 p-5 text-sm">
-          <h3 className="font-semibold">Cómo mejorarla</h3>
-          <ul className="list-disc space-y-1 pl-5">
-            <li>Publicar el último hash fuera del sistema cada día, para detectar si se reescribe la cadena entera.</li>
-            <li>Que cada servicio firme sus eventos, para saber quién los emitió.</li>
-            <li>Verificar la cadena en forma automática y alertar si falla.</li>
-          </ul>
-        </Panel>
-      </div>
-
       <Panel>
         <table className="tabla">
           <thead>
@@ -111,18 +117,32 @@ export default function Auditoria({ sesion }) {
               <tr><td colSpan={6} className="text-tenue">Sin bloques.</td></tr>
             )}
             {bloques.map((b) => {
-              const alterado = b.indice === invalido;
+              const alterado = invalido !== null && b.indice === invalido;
+              const roto = invalido !== null && b.indice > invalido;
+              const comparar = (campo) => alterado && verificacion?.campo === campo;
               return (
-                <tr key={b.indice} className={alterado ? "bg-error-suave" : ""}>
-                  <td className="font-medium">#{b.indice}</td>
+                <tr key={b.indice} className={alterado ? "bg-error-suave" : roto ? "bg-espera-suave/40" : ""}>
+                  <td className="whitespace-nowrap font-medium">
+                    #{b.indice}
+                    {alterado && <Sello tipo="alterado" />}
+                    {roto && <Sello tipo="roto" />}
+                  </td>
                   <td className="whitespace-nowrap text-tenue">{formatoFecha(b.ts)}</td>
                   <td>
                     {EVENTOS[b.tipo] ?? b.tipo}
                     <div className="text-xs text-tenue">desde {b.servicio}</div>
                   </td>
                   <td className="max-w-56 truncate text-tenue" title={JSON.stringify(b.datos)}>{resumen(b)}</td>
-                  <td><Hash valor={b.hash} resaltar={alterado} /></td>
-                  <td><Hash valor={b.hash_anterior} /></td>
+                  <td>
+                    {comparar("hash")
+                      ? <Comparacion encontrado={verificacion.hash_encontrado} esperado={verificacion.hash_esperado} etiqueta="recalculado" />
+                      : <Hash valor={b.hash} />}
+                  </td>
+                  <td>
+                    {comparar("hash_anterior")
+                      ? <Comparacion encontrado={verificacion.hash_encontrado} esperado={verificacion.hash_esperado} etiqueta="del bloque anterior" />
+                      : <Hash valor={b.hash_anterior} />}
+                  </td>
                 </tr>
               );
             })}
