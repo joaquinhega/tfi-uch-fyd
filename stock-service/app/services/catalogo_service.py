@@ -1,11 +1,12 @@
 from sqlalchemy.orm import Session
 
 from app.cache import CacheCatalogo
-from app.config import CACHE_TTL_SECONDS, IA_MINIMO_PEDIDOS
+from app.config import CACHE_TTL_SECONDS, GEMINI_API_KEY, IA_MINIMO_PEDIDOS
 from app.dao.articulo_dao import ArticuloDao
 from app.dao.reserva_dao import ReservaDao
 from app.errores import ErrorNegocio
 from app.ia import reglas_de_asociacion
+from app.ia_gemini import recomendar_con_gemini
 from app.logger import log
 from app.models import Articulo
 from app.schemas import ArticuloIn, ArticuloOut, ArticuloUpdateIn, RecomendacionOut
@@ -35,15 +36,30 @@ class CatalogoService:
         raise ErrorNegocio(404, "ARTICULO_NO_ENCONTRADO", f"No existe el artículo {articulo_id}")
 
     def recomendar(self, articulo_id: int) -> list[RecomendacionOut]:
-        self.consultar_articulo(articulo_id)
-        nombres = {a.id: a.nombre for a in self.consultar_catalogo()}
+        articulo = self.consultar_articulo(articulo_id)
+        catalogo = self.consultar_catalogo()
+        nombres = {a.id: a.nombre for a in catalogo}
         canastas = ReservaDao(self.session).canastas()
-        # IA: sin suficientes pedidos no se sugiere nada
+        # Libera la conexión a la base antes de llamar a un servicio externo
+        self.session.rollback()
+
+        # IA generativa (Gemini); si no está disponible, cae a reglas de asociación
+        if GEMINI_API_KEY:
+            sugeridas = recomendar_con_gemini(articulo, catalogo, canastas)
+            if sugeridas:
+                return [
+                    RecomendacionOut(articulo_id=s["articulo_id"], nombre=nombres[s["articulo_id"]],
+                                     origen="gemini", motivo=s["motivo"])
+                    for s in sugeridas if s["articulo_id"] in nombres
+                ]
+
+        # IA (respaldo): sin suficientes pedidos no se sugiere nada
         if len(canastas) < IA_MINIMO_PEDIDOS:
             return []
         reglas = reglas_de_asociacion(canastas, articulo_id)
-        log("info", "recomendaciones calculadas", articulo_id=articulo_id, cantidad=len(reglas))
-        return [RecomendacionOut(nombre=nombres[r["articulo_id"]], **r) for r in reglas if r["articulo_id"] in nombres]
+        log("info", "recomendaciones calculadas con reglas de asociación", articulo_id=articulo_id, cantidad=len(reglas))
+        return [RecomendacionOut(nombre=nombres[r["articulo_id"]], origen="reglas", **r)
+                for r in reglas if r["articulo_id"] in nombres]
 
     # ABM de artículos (admin)
     def listar_todos(self) -> list[ArticuloOut]:

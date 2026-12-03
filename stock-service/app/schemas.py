@@ -47,10 +47,12 @@ class ArticuloUpdateIn(BaseModel):
 class RecomendacionOut(BaseModel):
     articulo_id: int
     nombre: str
-    veces: int
-    soporte: float
-    confianza: float
-    lift: float
+    origen: str = Field(default="reglas", description="gemini | reglas")
+    motivo: str | None = None
+    veces: int | None = None
+    soporte: float | None = None
+    confianza: float | None = None
+    lift: float | None = None
 
 
 class ItemReservaIn(BaseModel):

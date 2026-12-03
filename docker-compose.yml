@@ -4,6 +4,7 @@ networks:
   edge:
   backend:
     internal: true
+  egress:
 
 volumes:
   mongo-data:
@@ -150,7 +151,7 @@ services:
     build: ./stock-service
     env_file: .env
     restart: unless-stopped
-    networks: [backend]
+    networks: [backend, egress]
     depends_on:
       stock-db: { condition: service_healthy }
     healthcheck:

@@ -4,7 +4,7 @@ import { useCatalogo } from "../catalogo.jsx";
 import { Boton, Mensaje, Panel, Seccion } from "../componentes/ui.jsx";
 import ImagenProducto from "../componentes/ImagenProducto.jsx";
 
-// Auditoría de la IA: qué sugiere la tienda para cada artículo y con qué evidencia
+// Auditoría de la IA: qué sugiere la tienda para cada artículo, quién lo generó y con qué evidencia
 export default function Recomendaciones() {
   const { articulos, tinte } = useCatalogo();
   const [reglas, setReglas] = useState(null);
@@ -22,9 +22,11 @@ export default function Recomendaciones() {
 
   useEffect(() => { if (articulos.length > 0) cargar(); }, [articulos, cargar]);
 
-  // soporte = pedidos juntos / pedidos analizados
   const todas = Object.values(reglas ?? {}).flat();
-  const analizados = todas.length > 0 ? Math.max(...todas.map((r) => Math.round(r.veces / r.soporte))) : 0;
+  const deGemini = todas.filter((r) => r.origen === "gemini").length;
+  // soporte = pedidos juntos / pedidos analizados (solo aplica a las reglas de asociación)
+  const conReglas = todas.filter((r) => r.origen !== "gemini" && r.soporte);
+  const analizados = conReglas.length > 0 ? Math.max(...conReglas.map((r) => Math.round(r.veces / r.soporte))) : 0;
   const sinSugerencias = articulos.filter((a) => reglas && reglas[a.id]?.length === 0);
 
   return (
@@ -33,19 +35,21 @@ export default function Recomendaciones() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <Panel className="p-5">
-          <p className="text-sm text-tenue">Pedidos analizados</p>
-          <p className="mt-1 text-2xl font-bold">{reglas && analizados ? analizados : "—"}</p>
-          <p className="mt-1 text-xs text-tenue">Solo pedidos aceptados con su reserva vigente.</p>
+          <p className="text-sm text-tenue">Sugerencias activas</p>
+          <p className="mt-1 text-2xl font-bold">{reglas ? todas.length : "—"}</p>
+          <p className="mt-1 text-xs text-tenue">Hasta 3 por artículo.</p>
         </Panel>
         <Panel className="p-5">
-          <p className="text-sm text-tenue">Reglas activas</p>
-          <p className="mt-1 text-2xl font-bold">{reglas ? todas.length : "—"}</p>
-          <p className="mt-1 text-xs text-tenue">Hasta 3 sugerencias por artículo.</p>
+          <p className="text-sm text-tenue">Generadas por Gemini</p>
+          <p className="mt-1 text-2xl font-bold">{reglas ? `${deGemini} de ${todas.length}` : "—"}</p>
+          <p className="mt-1 text-xs text-tenue">El resto viene del respaldo de reglas de asociación.</p>
         </Panel>
         <Panel className="p-5">
           <p className="text-sm text-tenue">Artículos sin sugerencias</p>
           <p className="mt-1 text-2xl font-bold">{reglas ? sinSugerencias.length : "—"}</p>
-          <p className="mt-1 text-xs text-tenue">No hay compras conjuntas suficientes.</p>
+          <p className="mt-1 text-xs text-tenue">
+            {analizados ? `Reglas calculadas sobre ${analizados} pedidos aceptados.` : "No hay datos suficientes."}
+          </p>
         </Panel>
       </div>
 
@@ -55,9 +59,8 @@ export default function Recomendaciones() {
             <tr>
               <th>Artículo</th>
               <th>Se sugiere</th>
-              <th className="text-right">Confianza</th>
-              <th className="text-right">Lift</th>
-              <th className="text-right">Pedidos juntos</th>
+              <th>Origen</th>
+              <th>Evidencia</th>
             </tr>
           </thead>
           <tbody>
@@ -77,12 +80,15 @@ export default function Recomendaciones() {
                   {r ? (
                     <>
                       <td>{r.nombre}</td>
-                      <td className="text-right">{Math.round(r.confianza * 100)} %</td>
-                      <td className="text-right font-mono">{r.lift}</td>
-                      <td className="text-right">{r.veces}</td>
+                      <td>{r.origen === "gemini" ? "Gemini" : "Reglas"}</td>
+                      <td className="text-sm">
+                        {r.origen === "gemini"
+                          ? r.motivo
+                          : `Confianza ${Math.round(r.confianza * 100)} % · lift ${r.lift} · ${r.veces} pedidos juntos`}
+                      </td>
                     </>
                   ) : (
-                    <td colSpan={4} className="text-tenue">{reglas ? "Sin sugerencias" : "Cargando..."}</td>
+                    <td colSpan={3} className="text-tenue">{reglas ? "Sin sugerencias" : "Cargando..."}</td>
                   )}
                 </tr>
               ));
@@ -94,14 +100,16 @@ export default function Recomendaciones() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="space-y-3 p-5 text-sm">
           <h3 className="font-semibold">Cómo decide</h3>
-          <p>Reglas de asociación sobre los pedidos anteriores: si A y B aparecen juntos más de lo esperado por azar, al ver A se sugiere B.</p>
+          <p>El servicio de Stock le envía a Gemini el artículo, el catálogo disponible y las compras conjuntas agregadas (sin datos de clientes). Gemini devuelve hasta 3 artículos con el motivo.</p>
           <ul className="list-disc space-y-1.5 pl-5">
-            <li><strong>Confianza:</strong> de los pedidos con A, qué parte también llevó B. Se exige al menos 10 %.</li>
-            <li><strong>Lift:</strong> cuánto más probable es B cuando está A. Mayor que 1 indica relación real, no casualidad.</li>
-            <li><strong>Soporte:</strong> qué parte de todos los pedidos tiene a A y B juntos.</li>
-            <li>No sugiere nada hasta tener 20 pedidos, para no recomendar con poca evidencia.</li>
+            <li>Solo se aceptan ids que existan en el catálogo; cualquier otro se descarta.</li>
+            <li>El resultado se guarda en caché unos minutos para no repetir llamadas.</li>
+            <li>Si Gemini falla o tarda, un Circuit Breaker corta y se usan reglas de asociación (confianza, lift, soporte) como respaldo. Esas reglas no sugieren nada hasta tener 20 pedidos.</li>
           </ul>
-          <p className="text-tenue">Se calcula en el servicio de Stock (<span className="font-mono text-xs">stock-service/app/ia.py</span>), sin servicios externos ni costo adicional.</p>
+          <p className="text-tenue">
+            Código: <span className="font-mono text-xs">stock-service/app/ia_gemini.py</span> y, como respaldo,{" "}
+            <span className="font-mono text-xs">stock-service/app/ia.py</span>. La clave de la API nunca llega al navegador.
+          </p>
         </Panel>
         <Panel className="space-y-3 p-5 text-sm">
           <h3 className="font-semibold">Cómo mejorarla</h3>
@@ -109,7 +117,7 @@ export default function Recomendaciones() {
             <li>Medir si funciona: cuántas sugerencias terminan en el carrito.</li>
             <li>Usar una ventana de tiempo (por ejemplo, los últimos 6 meses) para que las compras viejas no pesen igual que las nuevas.</li>
             <li>Excluir los pedidos de prueba, que distorsionan las reglas.</li>
-            <li>Para los artículos sin sugerencias, recomendar por categoría hasta que haya compras conjuntas.</li>
+            <li>Guardar el resultado en la base de Stock para no depender de la caché en memoria.</li>
           </ul>
         </Panel>
       </div>
